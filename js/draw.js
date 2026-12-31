@@ -1,6 +1,6 @@
 /* GEON STUDIO — 🎨 아트 캔버스 (Pro Draw)
    브러시 5종 + 페인트통 + 스포이드 · 좌우 대칭 · 레이어 4 · 되돌리기/다시하기
-   이미지 붙여넣기(이동·크기·회전) · 타임랩스 다시 보기 · 내 팔레트 · 갤러리 */
+   두 손가락 핀치 줌·이동(0.6×~4×) · 이미지 붙여넣기 · 타임랩스 · 내 팔레트 · 내 보관함 */
 (function () {
   'use strict';
   const U = GS.util;
@@ -18,6 +18,11 @@
   let stroke = null;
   let floating = null;
   let fDrag = null;
+  /* 확대/이동(핀치 줌) 상태 */
+  const ZOOM_MIN = 0.6, ZOOM_MAX = 4.0;
+  const view = { zoom: 1, tx: 0, ty: 0 };
+  const pointers = new Map(); // pointerId → { x, y } (화면 좌표)
+  let pinch = null; // { a, b, lastDist, lastMid }
   const timelapse = { frames: [], max: 160 };
   const tlBuf = U.makeCanvas(512, 512);
   const state = {
@@ -193,11 +198,100 @@
 
   /* ---------------- 좌표 ---------------- */
   function toCanvas(e) {
+    // getBoundingClientRect 는 확대·이동(transform)된 화면 사각형을 그대로 반영하므로
+    // 확대/이동 상태에서도 정확히 캔버스 내부 픽셀 좌표(0~1023)로 바뀐다.
     const r = el.view.getBoundingClientRect();
     return {
       x: ((e.clientX - r.left) / r.width) * W,
       y: ((e.clientY - r.top) / r.height) * H,
     };
+  }
+
+  /* ---------------- 확대/이동 (두 손가락 핀치 줌 · 이동, Ctrl+휠) ---------------- */
+  function applyView() {
+    if (el.zoomer) el.zoomer.style.transform = 'translate(' + view.tx.toFixed(2) + 'px,' + view.ty.toFixed(2) + 'px) scale(' + view.zoom.toFixed(4) + ')';
+  }
+  function clampView() {
+    if (!el.wrap) return;
+    const w = el.wrap.clientWidth, h = el.wrap.clientHeight;
+    if (!w || !h) return;
+    if (view.zoom <= 1) {
+      // 축소했을 때는 가운데 정렬
+      view.tx = (w - w * view.zoom) / 2;
+      view.ty = (h - h * view.zoom) / 2;
+    } else {
+      // 확대했을 때는 빈 여백이 생기지 않게 이동 범위 제한
+      view.tx = U.clamp(view.tx, w - w * view.zoom, 0);
+      view.ty = U.clamp(view.ty, h - h * view.zoom, 0);
+    }
+  }
+  function isDefaultView() {
+    return Math.abs(view.zoom - 1) < 0.005 && Math.abs(view.tx) < 0.5 && Math.abs(view.ty) < 0.5;
+  }
+  function updateZoomUI() {
+    if (el.zoomBadge) el.zoomBadge.textContent = Math.round(view.zoom * 100) + '%';
+    if (el.zoomReset) el.zoomReset.disabled = isDefaultView();
+    if (el.zoomHud) el.zoomHud.classList.toggle('is-zoomed', !isDefaultView());
+  }
+  function commitView() {
+    clampView();
+    applyView();
+    updateZoomUI();
+  }
+  function zoomAround(localX, localY, nextZoom) {
+    nextZoom = U.clamp(nextZoom, ZOOM_MIN, ZOOM_MAX);
+    if (Math.abs(nextZoom - view.zoom) < 0.0001) return;
+    const ratio = nextZoom / view.zoom;
+    view.zoom = nextZoom;
+    view.tx = localX - (localX - view.tx) * ratio;
+    view.ty = localY - (localY - view.ty) * ratio;
+    commitView();
+  }
+  function resetView() {
+    view.zoom = 1;
+    view.tx = 0;
+    view.ty = 0;
+    applyView();
+    updateZoomUI();
+  }
+  function startPinch() {
+    const ids = Array.from(pointers.keys());
+    const pa = pointers.get(ids[0]), pb = pointers.get(ids[1]);
+    if (!pa || !pb) { pinch = null; return; }
+    pinch = {
+      a: ids[0],
+      b: ids[1],
+      lastDist: Math.max(1, Math.hypot(pa.x - pb.x, pa.y - pb.y)),
+      lastMid: { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 },
+    };
+  }
+  function movePinch() {
+    if (!pinch) return;
+    const pa = pointers.get(pinch.a), pb = pointers.get(pinch.b);
+    if (!pa || !pb) return;
+    const r = el.wrap.getBoundingClientRect();
+    const dist = Math.max(1, Math.hypot(pa.x - pb.x, pa.y - pb.y));
+    const mid = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
+    const m0 = { x: pinch.lastMid.x - r.left, y: pinch.lastMid.y - r.top };
+    const m1 = { x: mid.x - r.left, y: mid.y - r.top };
+    const nextZoom = U.clamp(view.zoom * (dist / pinch.lastDist), ZOOM_MIN, ZOOM_MAX);
+    // 직전 두 손가락 중심(m0) 아래에 있던 그림 좌표가 새 중심(m1)으로 따라오도록 배율·이동을 함께 계산
+    const bx = (m0.x - view.tx) / view.zoom;
+    const by = (m0.y - view.ty) / view.zoom;
+    view.zoom = nextZoom;
+    view.tx = m1.x - bx * nextZoom;
+    view.ty = m1.y - by * nextZoom;
+    pinch.lastDist = dist;
+    pinch.lastMid = mid;
+    commitView();
+  }
+  function onWheel(e) {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (U.isModalOpen()) return;
+    e.preventDefault();
+    const r = el.wrap.getBoundingClientRect();
+    const factor = e.deltaMode === 1 ? (e.deltaY < 0 ? 1.12 : 1 / 1.12) : Math.exp(-U.clamp(e.deltaY, -300, 300) * 0.002);
+    zoomAround(e.clientX - r.left, e.clientY - r.top, view.zoom * factor);
   }
 
   /* ---------------- 브러시 ---------------- */
@@ -317,13 +411,46 @@
     ctx.restore();
   }
 
-  /* ---------------- 포인터: 그리기 ---------------- */
+  /* ---------------- 포인터: 그리기 / 두 손가락 핀치 ---------------- */
+  /* 한 손가락으로 그리던 획을 점 하나 남기지 않고 조용히 취소 (두 번째 손가락이 닿는 순간) */
+  function cancelStroke() {
+    if (!stroke) return;
+    const layer = activeLayer();
+    stroke = null;
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.globalAlpha = 1;
+    sctx.globalCompositeOperation = 'source-over';
+    sctx.clearRect(0, 0, W, H);
+    if (layer) {
+      // 지우개는 레이어에 바로 그려지므로 획 시작 전 상태(frozen)로 되돌린다
+      layer.ctx.save();
+      layer.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      layer.ctx.globalAlpha = 1;
+      layer.ctx.globalCompositeOperation = 'source-over';
+      layer.ctx.clearRect(0, 0, W, H);
+      layer.ctx.drawImage(layer.frozen, 0, 0);
+      layer.ctx.restore();
+    }
+    if (undoStack.length) undoStack.pop(); // 획 시작 때 쌓인 되돌리기 한 단계 제거
+    updateUndoUI();
+    render();
+  }
+
   function onPointerDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (!e.isPrimary) return;
     if (U.isModalOpen()) return;
     e.preventDefault();
     try { el.view.setPointerCapture(e.pointerId); } catch (err) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size >= 2) {
+      // 두 손가락: 그리던 한 손가락 획은 취소하고 핀치 줌·이동 시작
+      if (stroke) cancelStroke();
+      if (fDrag) fDrag = null;
+      if (pointers.size === 2) startPinch();
+      return;
+    }
+    if (e.pointerType !== 'mouse' && !e.isPrimary) return;
     const pt = toCanvas(e);
     if (e.pointerType === 'pen' && e.pressure) { /* 압력은 참고만 */ }
     if (floating) {
@@ -366,6 +493,8 @@
     render();
   }
   function onPointerMove(e) {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch) { e.preventDefault(); movePinch(); return; }
     if (fDrag && e.pointerId === fDrag.pointerId) { moveFloatingDrag(e); return; }
     if (stroke && e.pointerId === stroke.pointerId) {
       e.preventDefault();
@@ -378,6 +507,12 @@
     }
   }
   function onPointerUp(e) {
+    pointers.delete(e.pointerId);
+    if (pinch) {
+      // 핀치가 끝나면 남은 손가락으로는 이어 그리지 않는다 (손을 떼고 다시 터치)
+      if (pointers.size < 2) pinch = null;
+      return;
+    }
     if (fDrag && e.pointerId === fDrag.pointerId) { fDrag = null; return; }
     if (!stroke || e.pointerId !== stroke.pointerId) return;
     e.preventDefault();
@@ -402,6 +537,11 @@
     pushTimelapse();
   }
   function onPointerCancel(e) {
+    pointers.delete(e.pointerId);
+    if (pinch) {
+      if (pointers.size < 2) pinch = null;
+      return;
+    }
     if (fDrag && e.pointerId === fDrag.pointerId) { fDrag = null; return; }
     if (stroke && e.pointerId === stroke.pointerId) {
       // 그리던 획은 그대로 확정
@@ -804,19 +944,20 @@
   }
   async function savePng() {
     const canvas = compositeCanvas(true);
+    const mobile = U.isMobileOrWebView();
     await U.saveCanvasPng(canvas, 'geon-drawing.png');
-    U.toast('PNG 파일로 저장했어요! ⬇');
+    if (!mobile) U.toast('PNG 파일로 저장했어요! ⬇');
     if (el.autoGallery.checked) {
       const item = U.gallery.saveCanvas(canvas, '내 그림');
-      if (item) U.toast('내 갤러리에도 자동 저장했어요 💾');
-      else U.toast('갤러리 저장 공간이 부족해요');
+      if (item) U.toast('내 보관함에도 자동 저장했어요 💾');
+      else U.toast('보관함 저장 공간이 부족해요');
     }
   }
   function saveToGallery() {
     const canvas = compositeCanvas(true);
     const item = U.gallery.saveCanvas(canvas, '내 그림');
-    if (item) U.toast('내 갤러리에 저장했어요! 💾 (최대 8장)');
-    else U.toast('갤러리 저장 공간이 부족해요');
+    if (item) U.toast('내 보관함에 저장했어요! 💾 (최대 8장)');
+    else U.toast('보관함 저장 공간이 부족해요');
   }
   function clearAll() {
     pushUndo();
@@ -1069,6 +1210,10 @@
     el.drawClearBtn = U.$('#drawClearBtn');
     el.drawImageBtn = U.$('#drawImageBtn');
     el.drawImageFile = U.$('#drawImageFile');
+    el.zoomer = U.$('#drawZoomer');
+    el.zoomHud = U.$('#drawZoomHud');
+    el.zoomBadge = U.$('#drawZoomBadge');
+    el.zoomReset = U.$('#drawZoomReset');
 
     scratch = U.makeCanvas(W, H);
     sctx = scratch.getContext('2d');
@@ -1132,11 +1277,15 @@
     });
     el.galleryBtn.addEventListener('click', () => {
       U.gallery.open({
-        title: '🗃 내 갤러리 — 불러올 그림 선택',
+        title: '🗃 내 보관함 — 불러올 그림 선택',
         pickLabel: '불러오기',
         onDelete: true,
         onPick: (dataURL) => addFloatingImage(dataURL),
       });
+    });
+    el.zoomReset.addEventListener('click', () => {
+      resetView();
+      U.toast('배율을 100%로 맞췄어요 🔍', 1200);
     });
     U.$('#floatOk').addEventListener('click', commitFloating);
     U.$('#floatCancel').addEventListener('click', () => cancelFloating());
@@ -1147,6 +1296,13 @@
     el.view.addEventListener('pointerup', onPointerUp);
     el.view.addEventListener('pointercancel', onPointerCancel);
     el.view.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.wrap.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('resize', () => {
+      if (!GS.app || GS.app.getTab() !== 'draw') return;
+      clampView();
+      applyView();
+      updateZoomUI();
+    });
     // 드래그 & 드롭 이미지
     el.wrap.addEventListener('dragover', (e) => { e.preventDefault(); });
     el.wrap.addEventListener('drop', async (e) => {
@@ -1164,6 +1320,8 @@
     updateUndoUI();
     setTool('pencil');
     pushTimelapse(); // 첫 빈 프레임
+    applyView();
+    updateZoomUI();
     render();
   }
 
@@ -1177,5 +1335,6 @@
     getFrameCount() { return timelapse.frames.length; },
     getFloating() { return floating ? { x: floating.x, y: floating.y, w: floating.w, h: floating.h, rot: floating.rot } : null; },
     getUndoCount() { return undoStack.length; },
+    getView() { return { zoom: view.zoom, tx: view.tx, ty: view.ty }; },
   };
 })();

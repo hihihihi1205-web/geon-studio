@@ -1,5 +1,5 @@
 /* GEON STUDIO — 💬 만화 컷 메이커 (Comic Maker)
-   1컷 / 2컷 / 4컷 / 웹툰 프리셋 · 컷에 내 그림·갤러리·사진 넣기
+   1컷 / 2컷 / 4컷 / 웹툰 프리셋 · 컷에 내 그림·보관함·사진 넣기
    말풍선(일반/외침/생각) · 효과음 스티커 · 텍스트 추가·드래그·수정 · PNG 저장 */
 (function () {
   'use strict';
@@ -660,7 +660,7 @@
     U.$('#comicCutCurrent').addEventListener('click', setCutFromCurrentCanvas);
     U.$('#comicCutGallery').addEventListener('click', () => {
       if (!sel || sel.kind !== 'cut') return;
-      U.gallery.open({ title: '🗃 내 갤러리 — 컷에 넣을 그림 선택', pickLabel: '넣기', onDelete: true, onPick: (dataURL) => setCutImageFromURL(dataURL) });
+      U.gallery.open({ title: '🗃 내 보관함 — 컷에 넣을 그림 선택', pickLabel: '넣기', onDelete: true, onPick: (dataURL) => setCutImageFromURL(dataURL) });
     });
     U.$('#comicCutFile').addEventListener('click', () => el.fileInput.click());
     el.fileInput.addEventListener('change', async () => {

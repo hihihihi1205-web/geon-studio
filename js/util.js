@@ -1,4 +1,4 @@
-/* GEON STUDIO — 공통 유틸 (토스트 · 모달 · 저장 · 갤러리 · 팔레트) */
+/* GEON STUDIO — 공통 유틸 (토스트 · 모달 · 저장 · 내 보관함 · 팔레트) */
 window.GS = window.GS || {};
 (function () {
   'use strict';
@@ -59,11 +59,14 @@ window.GS = window.GS || {};
 
   U.openImageSaveModal = function (dataURL, blob, filename) {
     U.openModal({
-      title: '🖼 그림 저장하기',
+      title: '🖼 핸드폰 사진앱에 저장하기',
       build(body) {
         const hint = document.createElement('p');
-        hint.style.cssText = 'margin:0 0 12px;font-size:13px;line-height:1.5;color:#cbd5e1;text-align:center;';
-        hint.innerHTML = '앱 안 브라우저에서는 자동 저장이 막힐 수 있어요.<br><b>아래 그림을 꾹 길게 눌러 "이미지 저장"</b>을 선택하거나,<br>공유·다운로드 버튼을 눌러 보세요!';
+        hint.style.cssText = 'margin:0 0 8px;font-size:13.5px;line-height:1.55;color:#e2e8f7;text-align:center;font-weight:700;word-break:keep-all;';
+        hint.innerHTML = '그림을 꾹 길게 눌러 <b>"이미지 저장"</b>을 누르면 <b>핸드폰 사진앱에 저장돼요!</b>';
+        const tip = document.createElement('p');
+        tip.style.cssText = 'margin:0 0 12px;font-size:12px;line-height:1.5;color:#9fb0d8;text-align:center;word-break:keep-all;';
+        tip.innerHTML = '💡 앱 안 브라우저 대신 <b>크롬 같은 외부 브라우저</b>로 열면 저장이 더 깔끔해요.';
         const frame = document.createElement('div');
         frame.style.cssText = 'background:#fff;border-radius:14px;padding:10px;display:flex;justify-content:center;align-items:center;margin-bottom:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);';
         const img = document.createElement('img');
@@ -79,7 +82,7 @@ window.GS = window.GS || {};
         if (file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
           const shareBtn = document.createElement('button');
           shareBtn.className = 'btn btn-accent';
-          shareBtn.textContent = '📤 공유 / 갤러리에 저장';
+          shareBtn.textContent = '📤 핸드폰에 저장 / 공유';
           shareBtn.addEventListener('click', async () => {
             try {
               await navigator.share({ files: [file], title: filename || 'GEON STUDIO' });
@@ -100,6 +103,7 @@ window.GS = window.GS || {};
         row.appendChild(dlBtn);
 
         body.appendChild(hint);
+        body.appendChild(tip);
         body.appendChild(frame);
         body.appendChild(row);
       },
@@ -113,10 +117,11 @@ window.GS = window.GS || {};
 
     if (U.isMobileOrWebView()) {
       // 모바일/앱 내 WebView에서는 blob: 다운로드가 '지원하지 않는 형식'으로 막히기 쉬움 →
-      // 1) 네이티브 공유/저장 시트 시도  2) 실패·미지원 시 길게 눌러 저장 모달 표시
+      // 1) 핸드폰 공유/저장 시트 시도  2) 실패·미지원 시 길게 눌러 사진앱에 저장 모달 표시
       const file = blob && typeof File !== 'undefined' ? new File([blob], safeName, { type: 'image/png' }) : null;
       if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
         try {
+          U.toast('📤 핸드폰에 저장 / 공유 창에서 저장할 곳을 골라 주세요!', 3200);
           await navigator.share({ files: [file], title: safeName });
           return;
         } catch (e) {
@@ -260,7 +265,7 @@ window.GS = window.GS || {};
     return !U.$('#modalRoot').hidden;
   };
 
-  /* ---------- 내 갤러리 (localStorage) ---------- */
+  /* ---------- 내 보관함 (localStorage) ---------- */
   const GAL_KEY = 'geon.gallery.v1';
   const GAL_MAX = 8;
   U.gallery = {
@@ -298,11 +303,11 @@ window.GS = window.GS || {};
       const arr = U.gallery.list().filter((it) => it.id !== id);
       U.store.set(GAL_KEY, arr);
     },
-    /* 갤러리 모달 — onPick(dataURL, item) */
+    /* 내 보관함 모달 — onPick(dataURL, item) */
     open(opts) {
       opts = opts || {};
       U.openModal({
-        title: opts.title || '🗃 내 갤러리',
+        title: opts.title || '🗃 내 보관함',
         build(body) {
           const grid = document.createElement('div');
           grid.className = 'gal-grid';
@@ -311,7 +316,7 @@ window.GS = window.GS || {};
             const empty = document.createElement('div');
             empty.className = 'gal-empty';
             empty.style.gridColumn = '1 / -1';
-            empty.innerHTML = '아직 갤러리가 비어 있어요.<br>아트 캔버스에서 <b>💾 갤러리 저장</b>을 눌러 그림을 모아 보세요!';
+            empty.innerHTML = '아직 보관함이 비어 있어요.<br>아트 캔버스에서 <b>💾 보관함 저장</b>을 눌러 그림을 모아 보세요!';
             body.appendChild(empty);
             return;
           }
@@ -348,7 +353,7 @@ window.GS = window.GS || {};
                 U.gallery.remove(it.id);
                 card.remove();
                 if (opts.onDelete) opts.onDelete(it);
-                U.toast('갤러리에서 지웠어요');
+                U.toast('보관함에서 지웠어요');
               });
               acts.appendChild(del);
             }

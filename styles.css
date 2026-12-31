@@ -191,9 +191,22 @@ section.tab-panel[hidden]{display:none;}
 }
 .draw-wrap{width:min(100%, calc(100dvh - 186px));aspect-ratio:1/1;margin:auto;}
 .canvas-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.draw-zoomer{position:absolute;inset:0;transform-origin:0 0;will-change:transform;}
 #drawView{touch-action:none;cursor:crosshair;}
 #drawOverlay{pointer-events:none;}
 .draw-wrap.is-floating #drawView{cursor:default;}
+/* 확대/이동(두 손가락 핀치 줌) 배지 + 100% 리셋 */
+.zoom-hud{position:absolute;top:8px;right:8px;z-index:6;display:flex;align-items:center;gap:5px;padding:4px;border-radius:12px;
+  background:rgba(12,16,28,.74);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 16px rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);touch-action:manipulation;}
+.zoom-badge{min-width:46px;text-align:center;font-size:12px;font-weight:900;color:#dfe6fb;letter-spacing:.2px;padding:3px 6px;border-radius:8px;
+  background:rgba(255,255,255,.08);font-variant-numeric:tabular-nums;}
+.zoom-hud.is-zoomed .zoom-badge{color:#0b1220;background:linear-gradient(180deg,#8ee3ff,#38bdf8);box-shadow:0 0 12px rgba(56,189,248,.5);}
+.zoom-hud:not(.is-zoomed) .zoom-reset{display:none;}
+.zoom-reset{padding:4px 9px;font-size:11.5px;font-weight:800;border-radius:8px;border:1px solid rgba(167,139,250,.5);color:#fff;cursor:pointer;
+  background:linear-gradient(180deg,#9d80fb,#6f51e4);box-shadow:0 2px 0 #2c1d6b;white-space:nowrap;}
+.zoom-reset:disabled{opacity:.45;cursor:default;filter:none;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);box-shadow:none;}
+.zoom-reset:active:not(:disabled){transform:translateY(1px);}
 .float-bar{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;
   padding:6px 10px;border-radius:14px;background:linear-gradient(160deg, rgba(40,46,70,.9), rgba(18,22,34,.92));border:1px solid rgba(167,139,250,.45);box-shadow:0 10px 24px rgba(0,0,0,.5);}
 .float-hint{font-size:11.5px;color:#b9c2dc;font-weight:600;}
@@ -327,7 +340,7 @@ section.tab-panel[hidden]{display:none;}
 .speed-btn{padding:5px 12px;border-radius:9px;border:none;background:transparent;color:#aab4cd;font-weight:800;font-size:12px;cursor:pointer;}
 .speed-btn.is-active{background:linear-gradient(180deg,#9d80fb,#5f43d6);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.4);}
 
-/* 갤러리 */
+/* 내 보관함 */
 .gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;}
 .gal-item{border-radius:14px;overflow:hidden;background:rgba(8,11,20,.55);border:1px solid var(--line);display:flex;flex-direction:column;}
 .gal-thumb{width:100%;aspect-ratio:1/1;object-fit:cover;background:#fff;display:block;cursor:pointer;}

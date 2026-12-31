@@ -1,0 +1,338 @@
+/* GEON STUDIO — 공통 유틸 (토스트 · 모달 · 저장 · 갤러리 · 팔레트) */
+window.GS = window.GS || {};
+(function () {
+  'use strict';
+  const U = (GS.util = {});
+
+  U.$ = (sel, root) => (root || document).querySelector(sel);
+  U.$$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  U.clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  U.uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+  U.escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ---------- 토스트 ---------- */
+  U.toast = function (msg, ms) {
+    const wrap = U.$('#toastWrap');
+    if (!wrap) return;
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    wrap.appendChild(el);
+    while (wrap.children.length > 3) wrap.removeChild(wrap.firstChild);
+    setTimeout(() => {
+      el.classList.add('is-out');
+      setTimeout(() => el.remove(), 300);
+    }, ms || 2300);
+  };
+
+  /* ---------- 저장/다운로드 ---------- */
+  U.canvasToBlob = (canvas, type, q) =>
+    new Promise((resolve) => {
+      if (canvas.toBlob) canvas.toBlob(resolve, type || 'image/png', q);
+      else resolve(null);
+    });
+
+  U.downloadBlob = function (blob, filename) {
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  };
+
+  U.downloadDataURL = function (dataURL, filename) {
+    const a = document.createElement('a');
+    a.href = dataURL;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  U.saveCanvasPng = async function (canvas, filename) {
+    const blob = await U.canvasToBlob(canvas, 'image/png');
+    if (blob) U.downloadBlob(blob, filename);
+    else U.downloadDataURL(canvas.toDataURL('image/png'), filename);
+  };
+
+  U.makeCanvas = function (w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  };
+
+  U.copyCanvas = function (src) {
+    const c = U.makeCanvas(src.width, src.height);
+    c.getContext('2d').drawImage(src, 0, 0);
+    return c;
+  };
+
+  U.loadImage = function (src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('이미지를 불러오지 못했어요'));
+      img.src = src;
+    });
+  };
+
+  U.readFileAsDataURL = function (file) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => reject(new Error('파일을 읽지 못했어요'));
+      fr.readAsDataURL(file);
+    });
+  };
+
+  /* 캔버스를 축소해서 JPEG dataURL로 (localStorage 용량 절약) */
+  U.shrinkCanvasToDataURL = function (canvas, maxSize, type, q) {
+    maxSize = maxSize || 900;
+    const scale = Math.min(1, maxSize / Math.max(canvas.width, canvas.height));
+    const c = U.makeCanvas(Math.round(canvas.width * scale), Math.round(canvas.height * scale));
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(canvas, 0, 0, c.width, c.height);
+    return c.toDataURL(type || 'image/jpeg', q == null ? 0.86 : q);
+  };
+
+  /* ---------- 로컬 저장 ---------- */
+  U.store = {
+    get(key, def) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw == null ? def : JSON.parse(raw);
+      } catch (e) {
+        return def;
+      }
+    },
+    set(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    remove(key) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e) {}
+    },
+  };
+
+  /* ---------- 색 ---------- */
+  U.DEFAULT_COLORS = [
+    '#a78bfa', '#38bdf8', '#f472b6', '#fb7185', '#fb923c', '#facc15', '#a3e635', '#34d399',
+    '#2dd4bf', '#60a5fa', '#818cf8', '#c084fc', '#ff5fa2', '#f9a8d4', '#fde68a', '#86efac',
+    '#ffffff', '#cbd5e1', '#64748b', '#1f2937', '#111318', '#92400e', '#f5c9a4', '#0ea5e9',
+  ];
+
+  U.hexToRgb = function (hex) {
+    let h = String(hex || '').replace('#', '').trim();
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    const n = parseInt(h, 16);
+    if (isNaN(n)) return { r: 0, g: 0, b: 0 };
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  };
+
+  U.rgbToHex = function (r, g, b) {
+    return '#' + [r, g, b].map((v) => U.clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+  };
+
+  U.isTyping = function (e) {
+    const t = e.target;
+    return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+  };
+
+  /* ---------- 모달 ---------- */
+  let modalState = null;
+  U.openModal = function (opts) {
+    const root = U.$('#modalRoot');
+    const title = U.$('#modalTitle');
+    const body = U.$('#modalBody');
+    title.textContent = opts.title || '';
+    body.innerHTML = '';
+    root.hidden = false;
+    document.body.classList.add('modal-open');
+    const api = {
+      body,
+      root,
+      close() {
+        if (opts.onClose) {
+          try { opts.onClose(); } catch (e) {}
+        }
+        root.hidden = true;
+        body.innerHTML = '';
+        modalState = null;
+      },
+      setTitle(t) { title.textContent = t; },
+    };
+    modalState = api;
+    if (opts.build) opts.build(body, api);
+    return api;
+  };
+  U.closeModal = function () {
+    const root = U.$('#modalRoot');
+    if (root.hidden) return;
+    if (modalState) modalState.close();
+    else root.hidden = true;
+  };
+  U.isModalOpen = function () {
+    return !U.$('#modalRoot').hidden;
+  };
+
+  /* ---------- 내 갤러리 (localStorage) ---------- */
+  const GAL_KEY = 'geon.gallery.v1';
+  const GAL_MAX = 8;
+  U.gallery = {
+    list() {
+      const arr = U.store.get(GAL_KEY, []);
+      return Array.isArray(arr) ? arr : [];
+    },
+    saveDataURL(dataURL, name) {
+      const item = { id: U.uid(), name: name || '내 그림', data: dataURL, date: Date.now() };
+      let arr = U.gallery.list();
+      arr.unshift(item);
+      arr = arr.slice(0, GAL_MAX);
+      let ok = U.store.set(GAL_KEY, arr);
+      while (!ok && arr.length > 1) {
+        arr.pop();
+        ok = U.store.set(GAL_KEY, arr);
+      }
+      if (!ok) {
+        // 한 장도 저장 못 하면 기존 것 비우고 재시도
+        arr = [item];
+        ok = U.store.set(GAL_KEY, arr);
+      }
+      return ok ? item : null;
+    },
+    saveCanvas(canvas, name) {
+      let dataURL;
+      try {
+        dataURL = U.shrinkCanvasToDataURL(canvas, 900, 'image/jpeg', 0.86);
+      } catch (e) {
+        return null;
+      }
+      return U.gallery.saveDataURL(dataURL, name);
+    },
+    remove(id) {
+      const arr = U.gallery.list().filter((it) => it.id !== id);
+      U.store.set(GAL_KEY, arr);
+    },
+    /* 갤러리 모달 — onPick(dataURL, item) */
+    open(opts) {
+      opts = opts || {};
+      U.openModal({
+        title: opts.title || '🗃 내 갤러리',
+        build(body) {
+          const grid = document.createElement('div');
+          grid.className = 'gal-grid';
+          const items = U.gallery.list();
+          if (!items.length) {
+            const empty = document.createElement('div');
+            empty.className = 'gal-empty';
+            empty.style.gridColumn = '1 / -1';
+            empty.innerHTML = '아직 갤러리가 비어 있어요.<br>아트 캔버스에서 <b>💾 갤러리 저장</b>을 눌러 그림을 모아 보세요!';
+            body.appendChild(empty);
+            return;
+          }
+          items.forEach((it) => {
+            const card = document.createElement('div');
+            card.className = 'gal-item';
+            const img = document.createElement('img');
+            img.className = 'gal-thumb';
+            img.src = it.data;
+            img.alt = it.name || '내 그림';
+            img.addEventListener('click', () => {
+              U.closeModal();
+              if (opts.onPick) opts.onPick(it.data, it);
+            });
+            const meta = document.createElement('div');
+            meta.className = 'gal-meta';
+            const d = new Date(it.date || Date.now());
+            meta.innerHTML = '<span>' + U.escapeHtml(it.name || '내 그림') + '</span><span>' + (d.getMonth() + 1) + '/' + d.getDate() + '</span>';
+            const acts = document.createElement('div');
+            acts.className = 'gal-actions';
+            const pickBtn = document.createElement('button');
+            pickBtn.className = 'mini-btn';
+            pickBtn.textContent = opts.pickLabel || '선택';
+            pickBtn.addEventListener('click', () => {
+              U.closeModal();
+              if (opts.onPick) opts.onPick(it.data, it);
+            });
+            acts.appendChild(pickBtn);
+            if (opts.onDelete) {
+              const del = document.createElement('button');
+              del.className = 'mini-btn';
+              del.textContent = '삭제';
+              del.addEventListener('click', () => {
+                U.gallery.remove(it.id);
+                card.remove();
+                if (opts.onDelete) opts.onDelete(it);
+                U.toast('갤러리에서 지웠어요');
+              });
+              acts.appendChild(del);
+            }
+            card.appendChild(img);
+            card.appendChild(meta);
+            card.appendChild(acts);
+            grid.appendChild(card);
+          });
+          body.appendChild(grid);
+        },
+      });
+    },
+  };
+
+  /* ---------- 내 팔레트 (localStorage) ---------- */
+  const PAL_KEY = 'geon.palette.v1';
+  U.customPalette = {
+    list() {
+      const arr = U.store.get(PAL_KEY, []);
+      return Array.isArray(arr) ? arr : [];
+    },
+    add(color) {
+      const arr = U.customPalette.list();
+      const c = String(color).toLowerCase();
+      const idx = arr.indexOf(c);
+      if (idx >= 0) arr.splice(idx, 1);
+      arr.unshift(c);
+      const out = arr.slice(0, 20);
+      U.store.set(PAL_KEY, out);
+      return out;
+    },
+    remove(color) {
+      const out = U.customPalette.list().filter((c) => c !== color);
+      U.store.set(PAL_KEY, out);
+      return out;
+    },
+    clear() {
+      U.store.set(PAL_KEY, []);
+    },
+  };
+
+  /* MediaRecorder / captureStream 지원 여부 */
+  U.supportsWebM = function () {
+    if (typeof window.MediaRecorder === 'undefined') return false;
+    if (!HTMLCanvasElement.prototype.captureStream) return false;
+    try {
+      return MediaRecorder.isTypeSupported('video/webm;codecs=vp8') || MediaRecorder.isTypeSupported('video/webm;codecs=vp9') || MediaRecorder.isTypeSupported('video/webm');
+    } catch (e) {
+      return false;
+    }
+  };
+  U.pickWebMMime = function () {
+    const types = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    for (const t of types) {
+      try { if (MediaRecorder.isTypeSupported(t)) return t; } catch (e) {}
+    }
+    return '';
+  };
+  U.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+})();

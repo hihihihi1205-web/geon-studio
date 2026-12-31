@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1118">
+<meta name="description" content="GEON STUDIO — 건이 전용 크리에이터 스튜디오. 아트 캔버스 · 만화 컷 · 플립북 애니 · 포토 랩">
+<title>GEON STUDIO — 건이 크리에이터 스튜디오</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23a78bfa'/%3E%3Cstop offset='1' stop-color='%2338bdf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23161a24'/%3E%3Ccircle cx='32' cy='32' r='17' fill='url(%23g)'/%3E%3Ccircle cx='45' cy='19' r='6' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
+
+<div class="app">
+  <header class="app-header glass">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true"><span></span></div>
+      <div class="brand-text">
+        <h1 class="brand-title">GEON <em>STUDIO</em></h1>
+        <p class="brand-sub">건이 크리에이터 스튜디오</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="스튜디오 탭">
+      <button class="tab-btn is-active" role="tab" aria-selected="true" data-tab="draw" id="tabBtnDraw"><span class="tab-ico">🎨</span><span class="tab-label"><span class="lg">아트 캔버스</span><span class="sm">아트</span></span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="comic" id="tabBtnComic"><span class="tab-ico">💬</span><span class="tab-label"><span class="lg">만화 컷</span><span class="sm">만화</span></span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="anim" id="tabBtnAnim"><span class="tab-ico">🎬</span><span class="tab-label"><span class="lg">애니 스튜디오</span><span class="sm">애니</span></span></button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="photo" id="tabBtnPhoto"><span class="tab-ico">✨</span><span class="tab-label"><span class="lg">포토 랩</span><span class="sm">포토</span></span></button>
+    </nav>
+    <div class="header-right">
+      <div class="save-chip" title="내 그림은 이 기기 브라우저에만 저장돼요">🔒 내 기기에만 저장</div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ============ 🎨 아트 캔버스 ============ -->
+    <section class="tab-panel is-active" id="panel-draw" data-panel="draw" role="tabpanel" aria-labelledby="tabBtnDraw">
+      <div class="draw-layout">
+        <aside class="tool-rail glass" id="drawTools" aria-label="그리기 도구">
+          <button class="tool-btn is-active" data-tool="pencil" title="사각 연필 — 종이 질감"><span class="tool-ico">✏️</span><span class="tool-name">사각 연필</span></button>
+          <button class="tool-btn" data-tool="ink" title="잉크 펜 — 매끈한 펜"><span class="tool-ico">🖊️</span><span class="tool-name">잉크 펜</span></button>
+          <button class="tool-btn" data-tool="marker" title="마커 — 반투명 겹치기"><span class="tool-ico">🖍️</span><span class="tool-name">마커</span></button>
+          <button class="tool-btn" data-tool="spray" title="에어스프레이 — 부드러운 분사"><span class="tool-ico">💨</span><span class="tool-name">에어스프레이</span></button>
+          <button class="tool-btn" data-tool="eraser" title="지우개"><span class="tool-ico">🧽</span><span class="tool-name">지우개</span></button>
+          <button class="tool-btn" data-tool="bucket" title="페인트통 — 채우기"><span class="tool-ico">🪣</span><span class="tool-name">페인트통</span></button>
+          <button class="tool-btn" data-tool="picker" title="스포이드 — 색 추출"><span class="tool-ico">💧</span><span class="tool-name">스포이드</span></button>
+        </aside>
+
+        <div class="stage draw-stage">
+          <div class="action-bar" id="drawActions">
+            <button class="btn btn-accent btn-toggle" id="symToggle" aria-pressed="false" title="좌우 대칭 그리기">🪞 좌우 대칭 <span class="pill" id="symState">OFF</span></button>
+            <button class="btn btn-3d" id="undoBtn" title="되돌리기 (Ctrl+Z)">↶ 되돌리기</button>
+            <button class="btn btn-3d" id="redoBtn" title="다시 하기 (Ctrl+Y)">↷ 다시하기</button>
+            <button class="btn btn-3d btn-accent2" id="timelapseBtn" title="타임랩스 다시 보기">⏱ 타임랩스</button>
+            <button class="btn btn-3d" id="drawImageBtn" title="이미지 붙여넣기 (Ctrl+V)">🖼 이미지 추가</button>
+            <button class="btn btn-3d" id="galleryBtn" title="내 갤러리">🗃 갤러리</button>
+            <button class="btn btn-3d btn-primary" id="drawSaveBtn" title="PNG 저장">⬇ PNG 저장</button>
+            <button class="btn btn-3d" id="drawSaveGalleryBtn" title="내 갤러리에 저장">💾 갤러리 저장</button>
+            <button class="btn btn-3d btn-danger" id="drawClearBtn" title="전체 지우기">🧹 전체 지우기</button>
+            <input type="file" id="drawImageFile" accept="image/*" hidden>
+          </div>
+          <div class="canvas-stage">
+            <div class="canvas-wrap draw-wrap" id="drawWrap">
+              <canvas id="drawView" width="1024" height="1024" aria-label="그림 캔버스"></canvas>
+              <canvas id="drawOverlay" width="1024" height="1024" aria-hidden="true"></canvas>
+            </div>
+            <div class="float-bar" id="floatBar" hidden>
+              <span class="float-hint">드래그: 이동 · 모서리: 크기 · 위 손잡이: 회전</span>
+              <button class="btn btn-primary btn-sm" id="floatOk">✓ 확정</button>
+              <button class="btn btn-3d btn-sm" id="floatCancel">✕ 취소</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="side-panel glass" id="drawPanel">
+          <section class="panel-sec">
+            <h3 class="sec-title"><span>🎨 색</span><span class="sec-val" id="colorLabel">#a78bfa</span></h3>
+            <div class="color-row">
+              <label class="color-pick" title="색 고르기"><input type="color" id="colorInput" value="#a78bfa"><span class="color-pick-face" id="colorPickFace"></span></label>
+              <div class="color-row-text">현재 색으로<br>그려져요</div>
+            </div>
+            <div class="palette" id="defaultPalette"></div>
+            <div class="palette-head"><span>내 팔레트</span><button class="mini-btn" id="addSwatchBtn" title="현재 색을 팔레트에 저장">＋ 저장</button><button class="mini-btn" id="clearSwatchBtn" title="내 팔레트 비우기">비우기</button></div>
+            <div class="palette palette-custom" id="customPalette"></div>
+          </section>
+          <section class="panel-sec">
+            <h3 class="sec-title"><span>🖌️ 붓 설정</span><span class="sec-val" id="sizeLabel">12px</span></h3>
+            <div class="size-row">
+              <div class="size-preview" id="sizePreview"><span id="sizeDot"></span></div>
+              <input type="range" id="sizeRange" min="1" max="80" value="12" step="1" class="range" aria-label="굵기">
+            </div>
+            <label class="field"><span class="field-label">투명도 <b id="opacityLabel">100%</b></span><input type="range" id="opacityRange" min="5" max="100" value="100" class="range"></label>
+            <label class="field"><span class="field-label">손떨림 보정 <b id="smoothLabel">35%</b></span><input type="range" id="smoothRange" min="0" max="100" value="35" class="range"></label>
+          </section>
+          <section class="panel-sec">
+            <h3 class="sec-title"><span>🗂 레이어</span><span class="sec-val" id="layerCountLabel">1 / 4</span></h3>
+            <div class="layer-list" id="layerList"></div>
+            <button class="btn btn-3d btn-block" id="layerAddBtn">＋ 레이어 추가</button>
+          </section>
+          <section class="panel-sec">
+            <label class="check-row"><input type="checkbox" id="autoGalleryChk" checked><span>PNG 저장하면 내 갤러리에 자동 저장</span></label>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ 💬 만화 컷 메이커 ============ -->
+    <section class="tab-panel" id="panel-comic" data-panel="comic" role="tabpanel" aria-labelledby="tabBtnComic" hidden>
+      <div class="comic-layout">
+        <aside class="comic-tools glass">
+          <h3 class="sec-title"><span>🧩 컷 구성</span></h3>
+          <div class="preset-grid" id="comicPresets">
+            <button class="btn btn-3d preset-btn is-active" data-preset="1">1컷</button>
+            <button class="btn btn-3d preset-btn" data-preset="2">2컷</button>
+            <button class="btn btn-3d preset-btn" data-preset="4">4컷</button>
+            <button class="btn btn-3d preset-btn" data-preset="webtoon">웹툰</button>
+          </div>
+          <h3 class="sec-title"><span>💬 말풍선</span></h3>
+          <button class="btn btn-3d btn-block" data-add="bubble">💬 일반 말풍선</button>
+          <button class="btn btn-3d btn-block" data-add="shout">💥 외침 말풍선</button>
+          <button class="btn btn-3d btn-block" data-add="thought">💭 생각 말풍선</button>
+          <h3 class="sec-title"><span>😲 효과음 스티커</span></h3>
+          <div class="sfx-grid" id="comicSfx"></div>
+          <button class="btn btn-3d btn-block" data-add="text">🅣 텍스트 추가</button>
+          <div class="comic-save-row">
+            <button class="btn btn-3d btn-primary btn-block" id="comicSaveBtn">⬇ 완성본 PNG 저장</button>
+            <button class="btn btn-3d btn-danger btn-block" id="comicResetBtn">🧹 말풍선·효과음 지우기</button>
+          </div>
+          <input type="file" id="comicFileInput" accept="image/*" hidden>
+        </aside>
+
+        <div class="stage comic-stage" id="comicStage">
+          <div class="canvas-wrap comic-wrap" id="comicWrap">
+            <canvas id="comicView" width="900" height="900"></canvas>
+          </div>
+        </div>
+
+        <aside class="comic-panel glass" id="comicPanel">
+          <h3 class="sec-title"><span>🛠 선택한 것 편집</span></h3>
+          <div id="comicEmpty" class="hint-box">컷을 누르면 그림을 넣을 수 있고,<br>말풍선·효과음을 누르면 드래그로 옮길 수 있어요.</div>
+          <div id="comicObjPanel" hidden>
+            <label class="field"><span class="field-label">문구</span><textarea id="comicObjText" rows="2" class="text-input"></textarea></label>
+            <label class="field"><span class="field-label">글자 크기 <b id="comicObjSizeLabel">28</b></span><input type="range" id="comicObjSize" min="12" max="90" class="range"></label>
+            <div class="color-chips" id="comicObjColors"></div>
+            <div class="row-btns">
+              <button class="btn btn-3d btn-sm" id="comicObjFront">⬆ 맨 앞으로</button>
+              <button class="btn btn-3d btn-sm btn-danger" id="comicObjDelete">🗑 삭제</button>
+            </div>
+          </div>
+          <div id="comicCutPanel" hidden>
+            <div class="cut-title" id="comicCutTitle">컷 1</div>
+            <button class="btn btn-3d btn-block" id="comicCutCurrent">🎨 지금 캔버스 그림 넣기</button>
+            <button class="btn btn-3d btn-block" id="comicCutGallery">🗃 내 갤러리에서</button>
+            <button class="btn btn-3d btn-block" id="comicCutFile">📁 사진 파일</button>
+            <label class="field"><span class="field-label">그림 크기 <b id="comicCutZoomLabel">100%</b></span><input type="range" id="comicCutZoom" min="100" max="300" value="100" class="range"></label>
+            <button class="btn btn-3d btn-block" id="comicCutClear">✕ 그림 빼기</button>
+            <p class="hint-text">그림이 넣어진 컷을 드래그하면 위치를 옮길 수 있어요.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ 🎬 애니 (플립북) 스튜디오 ============ -->
+    <section class="tab-panel" id="panel-anim" data-panel="anim" role="tabpanel" aria-labelledby="tabBtnAnim" hidden>
+      <div class="anim-layout">
+        <div class="anim-top glass">
+          <div class="anim-tools" id="animTools">
+            <button class="tool-btn is-active" data-atool="pen" title="펜"><span class="tool-ico">🖊️</span><span class="tool-name">펜</span></button>
+            <button class="tool-btn" data-atool="marker" title="마커"><span class="tool-ico">🖍️</span><span class="tool-name">마커</span></button>
+            <button class="tool-btn" data-atool="eraser" title="지우개"><span class="tool-ico">🧽</span><span class="tool-name">지우개</span></button>
+          </div>
+          <div class="anim-controls">
+            <label class="color-pick small" title="색 고르기"><input type="color" id="animColor" value="#a78bfa"><span class="color-pick-face" id="animColorFace"></span></label>
+            <div class="anim-palette" id="animPalette"></div>
+            <label class="field inline"><span>굵기 <b id="animSizeLabel">8</b></span><input type="range" id="animSize" min="1" max="40" value="8" class="range"></label>
+            <button class="btn btn-3d btn-sm" id="animClearFrame">🧹 프레임 비우기</button>
+          </div>
+        </div>
+
+        <div class="stage anim-stage">
+          <div class="canvas-wrap anim-wrap">
+            <canvas id="animView" width="640" height="640" aria-label="애니메이션 그림"></canvas>
+          </div>
+          <div class="anim-transport glass">
+            <button class="btn btn-accent btn-toggle" id="animOnionBtn" aria-pressed="true" title="이전 프레임을 흐리게 비쳐 보기">🧅 어니언 스킨 <span class="pill" id="animOnionState">ON</span></button>
+            <button class="btn btn-3d btn-primary" id="animPlayBtn">▶ 재생</button>
+            <button class="btn btn-3d" id="animAddFrame">＋ 프레임추가</button>
+            <button class="btn btn-3d" id="animDupFrame">⧉ 복제</button>
+            <button class="btn btn-3d btn-danger" id="animDelFrame">🗑 삭제</button>
+            <label class="field inline"><span>FPS <b id="animFpsLabel">8</b></span><input type="range" id="animFps" min="1" max="24" value="8" class="range"></label>
+            <button class="btn btn-3d" id="animSavePng">⬇ 현재 프레임 PNG</button>
+            <button class="btn btn-3d btn-accent2" id="animExportBtn">🎬 WebM 영상 저장</button>
+          </div>
+        </div>
+
+        <div class="anim-frames glass">
+          <h3 class="sec-title"><span>🎞 프레임</span><span class="sec-val" id="animFrameLabel">1 / 1</span></h3>
+          <div class="frame-strip" id="frameStrip"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ✨ 포토 랩 ============ -->
+    <section class="tab-panel" id="panel-photo" data-panel="photo" role="tabpanel" aria-labelledby="tabBtnPhoto" hidden>
+      <div class="photo-layout">
+        <aside class="photo-tools glass">
+          <button class="btn btn-3d btn-primary btn-block" id="photoLoadBtn">📁 사진 불러오기</button>
+          <button class="btn btn-3d btn-block" id="photoSampleBtn">✨ 예시 사진 넣기</button>
+          <input type="file" id="photoFileInput" accept="image/*" hidden>
+          <h3 class="sec-title"><span>🎛 실시간 조절</span></h3>
+          <label class="field"><span class="field-label">☀️ 밝기 <b id="photoBrightLabel">0</b></span><input type="range" id="photoBright" min="-100" max="100" value="0" class="range"></label>
+          <label class="field"><span class="field-label">🎚 대비 <b id="photoContrastLabel">0</b></span><input type="range" id="photoContrast" min="-100" max="100" value="0" class="range"></label>
+          <label class="field"><span class="field-label">🌈 채도 <b id="photoSatLabel">0</b></span><input type="range" id="photoSat" min="-100" max="100" value="0" class="range"></label>
+          <label class="field"><span class="field-label">🌫 블러 <b id="photoBlurLabel">0</b></span><input type="range" id="photoBlur" min="0" max="20" value="0" class="range"></label>
+          <button class="btn btn-3d btn-block" id="photoResetAdj">↺ 조절 초기화</button>
+        </aside>
+
+        <div class="stage photo-stage">
+          <div class="canvas-wrap photo-wrap" id="photoWrap">
+            <canvas id="photoView" width="1000" height="750" aria-label="사진 편집 미리보기"></canvas>
+            <div class="empty-hint" id="photoEmptyHint">📷 사진을 불러와 주세요</div>
+          </div>
+          <div class="filter-row glass" id="photoFilters"></div>
+          <div class="photo-overlay-bar glass">
+            <button class="btn btn-3d btn-sm" id="photoAddText">🅣 텍스트 추가</button>
+            <span class="sticker-btns" id="photoStickers"></span>
+            <button class="btn btn-3d btn-primary" id="photoSaveBtn">⬇ PNG 저장</button>
+          </div>
+        </div>
+
+        <aside class="photo-panel glass" id="photoPanel">
+          <h3 class="sec-title"><span>🛠 얹은 것 편집</span></h3>
+          <div id="photoEmpty" class="hint-box">텍스트나 스티커를 추가하면<br>여기서 문구·크기를 바꿀 수 있어요.<br>캔버스에서 드래그해 옮겨 보세요.</div>
+          <div id="photoObjPanel" hidden>
+            <label class="field"><span class="field-label">문구</span><input type="text" id="photoObjText" class="text-input"></label>
+            <label class="field"><span class="field-label">크기 <b id="photoObjSizeLabel">48</b></span><input type="range" id="photoObjSize" min="16" max="200" class="range"></label>
+            <div class="color-chips" id="photoObjColors"></div>
+            <button class="btn btn-3d btn-danger btn-block" id="photoObjDelete">🗑 삭제</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+<div id="modalRoot" class="modal-root" hidden>
+  <div class="modal-backdrop" data-close="1"></div>
+  <div class="modal-card glass" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 class="modal-title" id="modalTitle">타임랩스</h2>
+      <button class="modal-close" id="modalClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script src="js/util.js?v=1"></script>
+<script src="js/draw.js?v=1"></script>
+<script src="js/comic.js?v=1"></script>
+<script src="js/anim.js?v=1"></script>
+<script src="js/photo.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

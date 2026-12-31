@@ -26,6 +26,11 @@ window.GS = window.GS || {};
   };
 
   /* ---------- 저장/다운로드 ---------- */
+  U.isMobileOrWebView = function () {
+    const ua = navigator.userAgent || '';
+    return /Android|iPhone|iPad|iPod|wv\)|KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line/i.test(ua);
+  };
+
   U.canvasToBlob = (canvas, type, q) =>
     new Promise((resolve) => {
       if (canvas.toBlob) canvas.toBlob(resolve, type || 'image/png', q);
@@ -52,10 +57,78 @@ window.GS = window.GS || {};
     a.remove();
   };
 
+  U.openImageSaveModal = function (dataURL, blob, filename) {
+    U.openModal({
+      title: '🖼 그림 저장하기',
+      build(body) {
+        const hint = document.createElement('p');
+        hint.style.cssText = 'margin:0 0 12px;font-size:13px;line-height:1.5;color:#cbd5e1;text-align:center;';
+        hint.innerHTML = '앱 안 브라우저에서는 자동 저장이 막힐 수 있어요.<br><b>아래 그림을 꾹 길게 눌러 "이미지 저장"</b>을 선택하거나,<br>공유·다운로드 버튼을 눌러 보세요!';
+        const frame = document.createElement('div');
+        frame.style.cssText = 'background:#fff;border-radius:14px;padding:10px;display:flex;justify-content:center;align-items:center;margin-bottom:12px;box-shadow:0 8px 24px rgba(0,0,0,.35);';
+        const img = document.createElement('img');
+        img.src = dataURL;
+        img.alt = filename || '내 그림';
+        img.style.cssText = 'max-width:100%;max-height:52vh;border-radius:8px;display:block;-webkit-touch-callout:default;user-select:auto;';
+        frame.appendChild(img);
+
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap;';
+
+        const file = blob && typeof File !== 'undefined' ? new File([blob], filename || 'geon-art.png', { type: 'image/png' }) : null;
+        if (file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+          const shareBtn = document.createElement('button');
+          shareBtn.className = 'btn btn-accent';
+          shareBtn.textContent = '📤 공유 / 갤러리에 저장';
+          shareBtn.addEventListener('click', async () => {
+            try {
+              await navigator.share({ files: [file], title: filename || 'GEON STUDIO' });
+            } catch (e) {
+              if (!e || e.name !== 'AbortError') U.toast('그림을 꾹 길게 눌러 저장해 주세요!');
+            }
+          });
+          row.appendChild(shareBtn);
+        }
+
+        const dlBtn = document.createElement('button');
+        dlBtn.className = 'btn';
+        dlBtn.textContent = '⬇ 파일로 내려받기';
+        dlBtn.addEventListener('click', () => {
+          if (blob) U.downloadBlob(blob, filename || 'geon-art.png');
+          else U.downloadDataURL(dataURL, filename || 'geon-art.png');
+        });
+        row.appendChild(dlBtn);
+
+        body.appendChild(hint);
+        body.appendChild(frame);
+        body.appendChild(row);
+      },
+    });
+  };
+
   U.saveCanvasPng = async function (canvas, filename) {
+    const safeName = filename || 'geon-art.png';
     const blob = await U.canvasToBlob(canvas, 'image/png');
-    if (blob) U.downloadBlob(blob, filename);
-    else U.downloadDataURL(canvas.toDataURL('image/png'), filename);
+    const dataURL = canvas.toDataURL('image/png');
+
+    if (U.isMobileOrWebView()) {
+      // 모바일/앱 내 WebView에서는 blob: 다운로드가 '지원하지 않는 형식'으로 막히기 쉬움 →
+      // 1) 네이티브 공유/저장 시트 시도  2) 실패·미지원 시 길게 눌러 저장 모달 표시
+      const file = blob && typeof File !== 'undefined' ? new File([blob], safeName, { type: 'image/png' }) : null;
+      if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: safeName });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      U.openImageSaveModal(dataURL, blob, safeName);
+      return;
+    }
+
+    if (blob) U.downloadBlob(blob, safeName);
+    else U.downloadDataURL(dataURL, safeName);
   };
 
   U.makeCanvas = function (w, h) {
